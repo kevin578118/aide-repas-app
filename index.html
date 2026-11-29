@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-K9EKUffnjMV6U4Peqp+MHCGDs0QqgHubl5ploG88O6U='; connect-src https://ekdimvhbpdbkjpqzdcfb.supabase.co wss://ekdimvhbpdbkjpqzdcfb.supabase.co; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-HXMY3iycWBMX1I9EzBcgJTaw9LcqijmnNe01CxElSes='; connect-src https://ekdimvhbpdbkjpqzdcfb.supabase.co wss://ekdimvhbpdbkjpqzdcfb.supabase.co; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Aide repas</title>
@@ -693,7 +693,7 @@ const { createClient } = window.supabase;
 
 const SUPABASE_URL = 'https://ekdimvhbpdbkjpqzdcfb.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccBFY8KiARZj1qJRSjSmfA_fumLGvwL';
-const APP_VERSION = '2026.11.29-0959';
+const APP_VERSION = '2026.11.29-1011';
 const VAPID_PUBLIC_KEY = 'BLvdbPjf4fGtqpdm8KanDQlr6FZQI-SoPWd85plIgwLyx6-_gJ5054rSws08OqEMtGpV3FIyucQfWbgz1x0kv5M';
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -818,12 +818,12 @@ function applyY(){ if(restoreY) window.scrollTo(0,restoreY); }
 function replaceY(y){ restoreY=Math.max(0,Math.round(Number(y)||0)); applyY(); [100,300,700,1500].forEach(t=>setTimeout(applyY,t)); }
 ['touchstart','wheel'].forEach(e=>window.addEventListener(e,()=>{ restoreY=0; },{passive:true}));
 window.addEventListener('scroll',()=>{ if(!saveT && document.visibilityState==='visible') saveT=setTimeout(()=>{ saveT=0; if(document.visibilityState==='visible') saveUi(); },300); },{passive:true});
-function saveUi(){ if(state.member) localStorage_set('ui', JSON.stringify({tab:state.tab, cTab:state.cTab, drive:state.drive, y:restoreY||Math.round(window.scrollY), ys:viewYs, at:Date.now()})); }
+function saveUi(){ if(state.member) localStorage_set('ui', JSON.stringify({tab:state.tab, cTab:state.cTab, drive:state.drive, y:restoreY||pageY(), ys:viewYs, at:Date.now()})); }
 // Hauteur de défilement de chaque écran (onglet, semaine de Courses, panier Drive) : on la retrouve en y revenant (30 min)
 let viewYs=bootUi?.ys && typeof bootUi.ys==='object' ? bootUi.ys : {};
 const viewKey=()=>state.drive ? 'drive' : state.tab==='courses' ? 'courses-'+state.cTab : state.tab;
-function leaveView(){ viewYs[viewKey()]={y:restoreY||Math.round(window.scrollY), at:Date.now()}; restoreY=0; }
-function toTop(){ restoreY=0; window.scrollTo(0,0); }
+function leaveView(){ viewYs[viewKey()]={y:restoreY||pageY(), at:Date.now()}; restoreY=0; }
+function toTop(){ restoreY=0; if(document.body.dataset.lock!=null) document.body.dataset.lock=0; window.scrollTo(0,0); }
 function enterView(){ const v=viewYs[viewKey()], y=v && Date.now()-Number(v.at||0) < 30*60*1000 ? Number(v.y)||0 : 0; if(y>0) replaceY(y); else toTop(); }
 // retour sur Courses : la semaine qu'on y regardait, sinon le choix automatique
 function lastCTab(){ const a=Number(viewYs['courses-now']?.at)||0, b=Number(viewYs['courses-next']?.at)||0; return Date.now()-Math.max(a,b) < 30*60*1000 ? (b>a?'next':'now') : null; }
@@ -2374,8 +2374,33 @@ async function confirmDriveOrder(w, all, allIn, btns){
 }
 
 // ---------- Feuilles ----------
-function openSheet(html){ const s=$('#sheet'); s.innerHTML=html; s.scrollTop=0; s.classList.add('on'); $('#sheetbg').classList.add('on'); const c=s.querySelector('[data-close]'); if(c) c.onclick=closeSheet; }
-function closeSheet(){ $('#sheet').classList.remove('on'); $('#sheetbg').classList.remove('on'); }
+function openSheet(html){ const s=$('#sheet'); s.innerHTML=html; s.scrollTop=0; s.classList.add('on'); $('#sheetbg').classList.add('on'); lockPage(true); const c=s.querySelector('[data-close]'); if(c) c.onclick=closeSheet; }
+function closeSheet(){ $('#sheet').classList.remove('on'); $('#sheetbg').classList.remove('on'); lockPage(false); }
+// Page figée sous une feuille : sinon un glissé sur la feuille (qui ne défile pas) fait défiler la page derrière, et
+// avec le clavier d'iOS 26, translucide, la page réapparaît sous lui. On fige le body à sa position (data-lock = y)
+// et on la rend à la fermeture
+// Clavier ouvert, iOS laisse aussi le doigt faire glisser toute la vue (feuille et voile compris) : on bloque ce
+// glissé, sauf dans une zone qui a vraiment de quoi défiler (une longue feuille) et sur les champs (curseur)
+function lockPage(on){
+  const b=document.body;
+  if(on){ if(b.dataset.lock!=null) return; const y=Math.round(window.scrollY); b.dataset.lock=y; Object.assign(b.style,{position:'fixed', top:-y+'px', left:'0', right:'0'}); document.addEventListener('touchmove', noPan, {passive:false}); }
+  else if(b.dataset.lock!=null){ const y=+b.dataset.lock; delete b.dataset.lock; Object.assign(b.style,{position:'', top:'', left:'', right:''}); document.removeEventListener('touchmove', noPan, {passive:false}); window.scrollTo(0,y); }
+}
+// (une zone en butée dans le sens du geste ne compte plus : iOS passerait alors le glissé à la vue entière)
+let panY=0;
+document.addEventListener('touchstart', e=>{ panY=e.touches[0]?.clientY||0; }, {passive:true});
+function noPan(e){
+  const t=e.target instanceof Element ? e.target : null, y=e.touches[0]?.clientY||0, dy=y-panY; panY=y;
+  if(t && t.closest('input,textarea,select')) return;
+  for(let el=t; el && el!==document.body; el=el.parentElement){
+    if(el.scrollHeight>el.clientHeight+1 && /auto|scroll/.test(getComputedStyle(el).overflowY)){
+      const top=el.scrollTop<=0, end=el.scrollTop+el.clientHeight>=el.scrollHeight-1;
+      if((dy>0 && !top) || (dy<0 && !end)) return;
+    }
+  }
+  e.preventDefault();
+}
+function pageY(){ return document.body.dataset.lock!=null ? +document.body.dataset.lock : Math.round(window.scrollY); }
 $('#sheetbg').onclick=closeSheet;
 // Clavier : sur iPhone la fenêtre ne rétrécit pas quand le clavier s'ouvre, seule la zone visible (visualViewport) le fait.
 // On en tire la hauteur cachée par le clavier (--kb) et la hauteur visible (--vvh) pour garder les feuilles au-dessus,
