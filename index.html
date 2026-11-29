@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-DDPgHsDj6NiF0b4DjcE19CdM/Gzb2GDS23AQLQmeV2s='; connect-src https://ekdimvhbpdbkjpqzdcfb.supabase.co wss://ekdimvhbpdbkjpqzdcfb.supabase.co; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-CmZNFXY8ETTtdvIXUD8MjzJIahAkh8VIkL9WoJ+swQg='; connect-src https://ekdimvhbpdbkjpqzdcfb.supabase.co wss://ekdimvhbpdbkjpqzdcfb.supabase.co; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Aide repas</title>
@@ -347,6 +347,30 @@ button.dstat>svg.i{color:var(--muted)}
 .pending .grow span{display:block;font-size:13px;color:var(--muted)}
 main.courses.nx .stores button[aria-pressed="true"]{background:var(--next);border-color:var(--next);color:var(--on-next)}
 main.courses.nx .pbar .prog i{background:var(--next)}
+/* Feuille d'ajout : champ + quantité, deux suggestions, une ligne « où et quand » qui se déplie en deux sélecteurs */
+.addq{gap:8px}.addq #mq{flex:1;min-width:0;font-size:17px}.addq #mqq{width:76px;flex:none}
+.sugg{display:flex;flex-wrap:wrap;gap:8px}.sugg:not(:empty){margin-top:10px}
+.sugg button{min-height:40px;padding:0 14px;border-radius:999px;background:var(--surface);border:1px solid var(--line2);font-size:14px;display:flex;align-items:center;gap:6px}
+.sugg button span{color:var(--muted)}
+.added{display:flex;align-items:center;gap:10px;background:var(--accent-soft);color:var(--accent-soft-text);border-radius:12px;padding:6px 6px 6px 12px;font-size:14px;line-height:1.35;margin-top:10px}
+.added[hidden]{display:none}
+.added .link{color:var(--accent-soft-text);text-decoration:underline;min-height:44px;padding:0 8px;flex:none}
+.dest{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-top:12px;padding:12px 14px;min-height:64px;border-radius:14px;background:var(--bg);border:1px solid var(--line2)}
+.dest .di{width:36px;height:36px;border-radius:12px;background:var(--accent-soft);color:var(--accent-soft-text);display:grid;place-items:center;flex:none}
+.dest b{display:block;font-size:15px;font-weight:700}
+.dest .dc{display:flex;align-items:center;gap:2px;font-size:14px;font-weight:600;color:var(--accent);flex:none}
+.dhelp{margin:2px 0 0;font-size:13px;line-height:1.35;color:var(--muted)}
+.dhelp.warn{color:var(--warn)}
+.destopen{margin-top:4px}.destopen .l{margin-top:10px}
+.seg.dseg{margin:0;padding:3px;gap:3px;background:var(--seg-track)}
+.seg.dseg button{min-height:50px;padding:4px 2px;border-radius:10px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.seg.dseg button.on{background:var(--seg-on);color:var(--accent);font-weight:700}
+.seg.dseg .wl{display:flex;align-items:center;gap:6px}
+.seg.dseg small{font-size:12px;font-weight:500;color:var(--muted)}
+.dfoot{justify-content:space-between;align-items:center;gap:12px;margin-top:6px}.dfoot .dhelp{margin:0}
+.dfoot .link{min-height:44px;padding:0 6px;flex:none}
+.addgo{width:100%;margin-top:14px}
+.hhlink{display:block;margin:12px auto 0;min-height:44px}
 .wkpick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .wkpick button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:11px 12px;min-height:96px;border-radius:14px;background:var(--bg);border:1px solid var(--line2);text-align:left}
 .wkpick b{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:700}
@@ -484,6 +508,9 @@ nav.tabs .ico{position:relative;display:inline-flex}
 /* Feuilles (bas d'écran) */
 .sheet-bg{position:fixed;inset:0;background:var(--scrim);z-index:20;display:none}
 .sheet-bg.on{display:block}
+/* Sous le clavier : la zone qu'il recouvre prend le fond de la feuille, sinon on voit l'écran derrière (bords arrondis
+   du clavier, son animation, la page qu'iOS fait défiler) */
+html.kb .sheet-bg::after{content:"";position:absolute;left:0;right:0;bottom:0;height:calc(var(--kb) + 2px);background:var(--bg)}
 .sheet{position:fixed;left:0;right:0;bottom:var(--kb,0px);background:var(--bg);border-radius:22px 22px 0 0;padding:10px 16px calc(20px + env(safe-area-inset-bottom));z-index:21;max-width:640px;margin:0 auto;transform:translateY(105%);transition:transform .2s;max-height:min(92vh,calc(var(--vvh,100vh) - 8px - env(safe-area-inset-top)));overflow:auto;overscroll-behavior:contain}
 /* Clavier ouvert (classe kb posée par le script, voir « Clavier ») : la feuille et le message se posent au-dessus,
    la barre d'onglets et la barre d'ajout s'effacent le temps de la saisie */
@@ -665,7 +692,7 @@ const { createClient } = window.supabase;
 
 const SUPABASE_URL = 'https://ekdimvhbpdbkjpqzdcfb.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccBFY8KiARZj1qJRSjSmfA_fumLGvwL';
-const APP_VERSION = '2026.11.01-1625';
+const APP_VERSION = '2026.11.29-0950';
 const VAPID_PUBLIC_KEY = 'BLvdbPjf4fGtqpdm8KanDQlr6FZQI-SoPWd85plIgwLyx6-_gJ5054rSws08OqEMtGpV3FIyucQfWbgz1x0kv5M';
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -1505,52 +1532,112 @@ function bindSwipes(root=document){
   });
 }
 document.addEventListener('pointerdown',e=>{ if(!e.target.closest('.art.open')) document.querySelectorAll('.art.open').forEach(r=>r.classList.remove('open')); });
-// Feuille « Ajouter à la liste » : un seul champ qui cherche dans les classiques ou crée un article,
-// la destination repliée en une pastille, les classiques en liste par rayon
+// Feuille « Ajouter à la liste » : un champ (avec deux suggestions de classiques en tapant), puis une seule ligne
+// « Drive · Cette semaine » qui dit où part l'article ; « Changer » la déplie en deux sélecteurs Où / Quand.
+// Le Drive est choisi par défaut : c'est là que vont la plupart des ajouts faits par ce chemin.
 // o.when : 'next' quand on ajoute depuis la semaine prochaine (elle est alors choisie d'office), 'later' depuis
 // « Déjà noté » (la liste d'attente)
 function openAddSheet(prefill, o={}){
-  let ch=typeof prefill==='string' ? 'drive' : curChannel();
+  let ch='drive', open=false, lastId=null;
   openSheet(`<div class="grab"></div><div class="sheet-h"><h2 id="addt">Ajouter à la liste</h2>${closeBtn}</div>
-    <div class="find" role="search" style="margin:0">${ic('search','s')}<input id="mq" type="search" placeholder="Chercher ou écrire un article" aria-label="Chercher ou écrire un article" autocomplete="off" enterkeyhint="done"></div>
+    <div class="row addq"><input id="mq" type="search" placeholder="Lait, éponges, piles…" aria-label="Article à ajouter" autocomplete="off" enterkeyhint="done"><input id="mqq" aria-label="Quantité" placeholder="Qté" autocomplete="off"></div>
+    <div class="sugg" id="mqsug"></div>
     <div id="mqdup"></div>
-    <div id="mqnew" hidden>
-      <div class="row" style="margin-top:10px"><input id="mqq" aria-label="Quantité" placeholder="Qté" autocomplete="off" style="width:88px;flex:none"><button class="btn big primary grow" id="mqadd"></button></div>
-      <label class="keep" id="mqkeepl"><input type="checkbox" id="mqkeep"><span>Le garder dans les classiques</span></label>
-    </div>
-    <p class="noted" id="mqdone" aria-live="polite" style="margin:8px 0 0"></p>
-    <div class="l" id="mqwkl">Pour quelle semaine ?</div>
-    <div class="wkpick" role="radiogroup" aria-labelledby="mqwkl" id="mqwk"></div>
-    <div class="l" id="mqchl">Où ?</div>
-    <div class="chips" role="radiogroup" aria-labelledby="mqchl" style="margin-top:0">${CHANNELS.map(c=>`<button role="radio" data-ach="${c}" class="${c===ch?'on':''}" aria-checked="${c===ch}">${esc(chName(c))}</button>`).join('')}</div>
-    <p class="noted" id="mqdest"></p>
-    ${state.household.length?`<div class="hh-h"><h3>Les classiques</h3><span id="mqhhn"></span></div><p class="noted" id="mqtip" style="margin:4px 0 0">Glissez un classique vers la gauche pour le modifier ou le retirer.</p><div id="mqhh"></div>`:''}`);
+    <label class="keep" id="mqkeepl" hidden><input type="checkbox" id="mqkeep"><span>Le garder dans les classiques</span></label>
+    <div class="added" id="mqdone" role="status" aria-live="polite" hidden></div>
+    <div id="mqwhere"></div>
+    <button class="btn big primary addgo" id="mqadd"></button>
+    ${state.household.length?`<button class="link hhlink" id="mqhh">Voir les classiques</button>`:''}`);
   const s=$('#sheet'), inp=s.querySelector('#mq'), qq=s.querySelector('#mqq'), go=s.querySelector('#mqadd'), keep=s.querySelector('#mqkeep');
   // Destination : choisie par la règle Drive / magasin tant qu'on n'a rien touché (pick undefined), sinon 'now' (cette
   // semaine), 'next' (la semaine prochaine, ou la liste d'attente week_id null tant qu'elle n'a pas de menu) ou
   // 'later' (la liste d'attente, pour la semaine d'après, quand la semaine prochaine a déjà son menu)
   // (depuis la semaine prochaine dont le Drive est déjà commandé, un article Drive va d'office à la semaine d'après)
-  const nwo=ch==='drive' && driveOrdered(nextWeek());
+  const nwo=driveOrdered(nextWeek());
   let pick=o.when==='later' || (o.when==='next' && nwo) ? (nextWeek() ? 'later' : 'next') : o.when==='next' ? 'next' : undefined;
   const dest=()=>pick===undefined ? targetWeek(ch) : pick==='now' ? liveWeek() : pick==='later' ? null : nextWeek();
   const classic=q=>state.household.find(x=>fold(x.label)===fold(q));
+  const where=c=>c==='drive' ? 'au Drive' : 'chez '+chName(c);
+  const WKL={now:'Cette semaine', next:'Semaine prochaine', later:'Semaine d\'après'}, WKS={now:'Cette sem.', next:'Prochaine', later:'D\'après'};
   const refresh=()=>{
-    const tw=dest(), q=inp.value.trim(), dup=dupFor(q), auto=pick===undefined, h=q&&classic(q), inPl=q&&state.placard.find(x=>fold(x.label)===fold(q));
+    const tw=dest(), q=inp.value.trim(), f=fold(q), dup=dupFor(q), auto=pick===undefined, h=q&&classic(q), inPl=q&&state.placard.find(x=>fold(x.label)===fold(q));
     const lw=liveWeek(), nw=nextWeek(), side=tw && lw && tw.id===lw.id ? 'now' : !tw && nw ? 'later' : 'next';
-    const note=w=>!w ? (nw ? 'Claude l\'ajoute avec son menu' : 'Noté en attendant le menu') : ch!=='drive' ? (w===lw?'À prendre cette semaine':'Pour les courses de la semaine') : driveOrdered(w) ? 'Drive déjà commandé : à acheter à part' : w===lw ? 'Entre dans la commande drive' : 'Entre dans la prochaine commande drive';
-    const cards=[...(lw?[['now','Cette semaine',lw.week_start,lw]]:[]), ['next','Semaine prochaine',nextMondayAfterToday(),nw], ...(nw?[['later','Semaine d\'après',laterStart(),null]]:[])];
-    s.querySelector('#mqwk').innerHTML=cards.map(([k,l,ws,w])=>`<button role="radio" data-wk2="${k}" class="${k} ${side===k?'on':''}" aria-checked="${side===k}"><b><span class="wdot ${k!=='now'?'nx':''}"></span>${esc(l)}</b><span class="wd">${esc(shortRange(ws))}</span><span class="wn ${ch==='drive'&&w&&driveOrdered(w)?'warn':''}">${esc(note(w))}</span></button>`).join('');
+    // Une phrase sous la ligne : ce qui va se passer (et pourquoi, quand la règle a changé de semaine toute seule)
+    const warn=ch==='drive' && tw && driveOrdered(tw);
+    const help = !tw ? (nw ? 'Noté pour plus tard : Claude l\'ajoute avec son menu.' : auto && ch==='drive' && lw && driveOrdered(lw) ? 'Commande de cette semaine passée : noté pour la suivante.' : 'Noté en attendant le menu de la semaine prochaine.')
+      : auto && ch==='drive' && side==='next' && lw && driveOrdered(lw) ? 'La commande de cette semaine est passée : il part sur la suivante.'
+      : warn ? 'Commande drive déjà passée : à acheter à part.'
+      : ch==='drive' ? (tw===lw ? 'Entre dans la commande drive de cette semaine.' : 'Entre dans la commande drive de la semaine prochaine.')
+      : tw===lw ? `À prendre ${where(ch)} cette semaine.` : 'Pour les courses de la semaine prochaine.';
+    const wks=[...(lw?[['now',lw.week_start]]:[]), ['next',nextMondayAfterToday()], ...(nw?[['later',laterStart()]]:[])];
+    const hp=`<p class="dhelp ${warn?'warn':''}">${esc(help)}</p>`;
+    s.querySelector('#mqwhere').innerHTML = !open
+      ? `<button class="dest" id="mqopen" aria-expanded="false"><span class="di">${ic(chIcon(ch))}</span><span class="grow"><b>${esc(chName(ch))} · ${esc(WKL[side])}</b>${hp}</span><span class="dc">Changer</span></button>`
+      : `<div class="destopen"><div class="l" id="mqchl">Où</div>
+        <div class="seg dseg" role="radiogroup" aria-labelledby="mqchl">${CHANNELS.map(c=>`<button role="radio" data-ach="${c}" class="${c===ch?'on':''}" aria-checked="${c===ch}">${esc(chName(c))}</button>`).join('')}</div>
+        <div class="l" id="mqwkl">Quand</div>
+        <div class="seg dseg" role="radiogroup" aria-labelledby="mqwkl">${wks.map(([k,ws])=>`<button role="radio" data-wk2="${k}" class="${side===k?'on':''}" aria-checked="${side===k}"><span class="wl"><span class="wdot ${k!=='now'?'nx':''}"></span>${esc(WKS[k])}</span><small>${esc(shortRange(ws))}</small></button>`).join('')}</div>
+        <div class="row dfoot">${hp}<button class="link" id="mqok">OK</button></div></div>`;
+    const op=s.querySelector('#mqopen'); if(op) op.onclick=()=>{ open=true; refresh(); s.querySelector('[data-ach].on')?.focus({preventScroll:true}); };
+    const ok=s.querySelector('#mqok'); if(ok) ok.onclick=()=>{ open=false; refresh(); inp.focus({preventScroll:true}); };
+    s.querySelectorAll('[data-ach]').forEach(b=>b.onclick=()=>{ ch=b.dataset.ach; refresh(); });
     s.querySelectorAll('[data-wk2]').forEach(b=>b.onclick=()=>{ pick=b.dataset.wk2; refresh(); });
-    s.querySelector('#mqdest').innerHTML = !(auto && ch==='drive') ? '' : side==='later' ? 'La commande drive de la semaine prochaine est passée : noté pour la semaine d\'après.'
-      : side==='next' && lw && driveOrdered(lw) ? 'La commande drive de cette semaine est passée : choisi pour la semaine prochaine.' : '';
+    // Deux classiques au plus qui ressemblent à ce qu'on tape : un toucher remplit le nom et la quantité habituelle
+    const sug=!f ? [] : state.household.filter(x=>fold(x.label).includes(f) && fold(x.label)!==f).slice(0,2);
+    s.querySelector('#mqsug').innerHTML=sug.map(x=>`<button data-sug="${esc(x.id)}">${esc(x.label)}${x.default_qty?`<span>${esc(x.default_qty)}</span>`:''}</button>`).join('');
+    s.querySelectorAll('[data-sug]').forEach(b=>b.onclick=()=>{ const x=state.household.find(y=>y.id===b.dataset.sug); if(!x) return;
+      inp.value=x.label; if(!qq.value.trim() && x.default_qty) qq.value=x.default_qty; refresh(); inp.focus({preventScroll:true}); });
     s.querySelector('#mqdup').innerHTML = dup ? `<div class="dupw">${ic('alert','s')}<span><b>${esc([dup.label, dup.qty].filter(Boolean).join(', '))}</b> est déjà prévu ${dup.week_id==null?'pour '+esc(laterName()):chOf(dup)==='drive'?'au Drive':'chez '+esc(chName(chOf(dup)))}.</span></div>` : '';
-    // Le bloc d'ajout n'apparaît qu'en tapant ; « garder dans les classiques » seulement pour un article nouveau
-    s.querySelector('#mqnew').hidden=!q;
-    s.querySelector('#mqkeepl').hidden=!!(h||inPl);
-    go.innerHTML = ic('plus','s')+(dup?'Ajouter quand même':`Ajouter « ${esc(q.length>22?q.slice(0,21)+'…':q)} »`);
+    // « garder dans les classiques » seulement en tapant un article nouveau
+    s.querySelector('#mqkeepl').hidden=!q || !!(h||inPl);
+    go.innerHTML = ic('plus','s')+esc(!q ? 'Ajouter' : dup ? 'Ajouter quand même' : 'Ajouter '+where(ch));
     go.disabled = !q;
-    const hh=s.querySelector('#mqhh'); if(!hh) return;
-    const f=fold(q), xs=state.household.filter(x=>!f || fold(x.label).includes(f));
+  };
+  const add=async()=>{
+    const label=inp.value.trim(); if(!label) return;
+    const qty=qq.value.trim()||null, tw=dest(), c=ch, keepIt=keep.checked && !s.querySelector('#mqkeepl').hidden;
+    let h=classic(label)||null;
+    inp.value=''; qq.value=''; keep.checked=false; open=false; refresh();
+    if(keepIt){
+      const {error}=await sb.from('household_items').upsert({label:cap(label), category:guessCat(label), channel:c, placard:null, active:true},{onConflict:'label'});
+      if(error) toast('Erreur : '+error.message); else { await loadStatic(); h=classic(label)||null; }
+    }
+    if(!await addItem(label, c, h, qty, true, null, tw)) return;
+    lastId=state.justAdded;
+    if(!s.classList.contains('on')) return;
+    const wk=!tw ? (nextWeek()?'pour plus tard':'en attendant le menu') : tw===liveWeek() ? 'cette semaine' : 'semaine prochaine';
+    const d=s.querySelector('#mqdone');
+    d.innerHTML=`${ic('check','s')}<span class="grow"><b>${esc(label)} ajouté ${esc(where(c))}, ${esc(wk)}.</b>${keepIt&&h?' Gardé dans les classiques.':''} Autre chose ?</span>${lastId?'<button class="link" id="mqundo">Annuler</button>':''}`;
+    d.hidden=false;
+    const u=d.querySelector('#mqundo'); if(u) u.onclick=async()=>{
+      const id=lastId; lastId=null; d.hidden=true;
+      const {error}=await sb.from('shopping_items').delete().eq('id',id);
+      if(error) return toast('Erreur : '+error.message);
+      await loadWeekData(); if(s.classList.contains('on')){ inp.value=label; qq.value=qty||''; refresh(); inp.focus({preventScroll:true}); }
+    };
+    refresh(); inp.focus({preventScroll:true});
+  };
+  inp.oninput=()=>{ s.querySelector('#mqdone').hidden=true; refresh(); }; go.onclick=add;
+  inp.onkeydown=e=>{ if(e.key==='Enter') add(); };
+  qq.onkeydown=e=>{ if(e.key==='Enter') add(); };
+  const hl=s.querySelector('#mqhh'); if(hl) hl.onclick=()=>openClassicsSheet();
+  if(typeof prefill==='string') inp.value=prefill;
+  // Focus tout de suite (dans le tap) : sur iPhone c'est ce qui ouvre le clavier ; preventScroll évite que Safari
+  // fasse défiler la page vers la feuille encore en train de monter
+  refresh(); inp.focus({preventScroll:true});
+}
+// Les classiques, dans leur propre feuille (ouverte depuis « Voir les classiques ») : un + les ajoute en suivant la
+// règle Drive / magasin, un glissé vers la gauche les modifie ou les retire
+function openClassicsSheet(){
+  openSheet(`<div class="grab"></div><div class="sheet-h"><div><h2 id="hht">Les classiques</h2><div class="sub" id="mqhhn"></div></div>${closeBtn}</div>
+    <div class="find" role="search" style="margin:0">${ic('search','s')}<input id="hhq" type="search" placeholder="Chercher un classique" aria-label="Chercher un classique" autocomplete="off" enterkeyhint="done"></div>
+    <p class="noted" id="mqtip" style="margin:8px 0 0">Glissez un classique vers la gauche pour le modifier ou le retirer.</p>
+    <div id="mqhh"></div>
+    <div class="foot" style="margin-top:16px"><button id="hhback" class="btn outline">Retour à l'ajout</button></div>`);
+  const s=$('#sheet'), inp=s.querySelector('#hhq');
+  s.querySelector('#hhback').onclick=()=>openAddSheet();
+  const refresh=()=>{
+    const hh=s.querySelector('#mqhh'), f=fold(inp.value.trim()), xs=state.household.filter(x=>!f || fold(x.label).includes(f));
     const n=state.household.filter(x=>pendingFor(x.label)).length;
     s.querySelector('#mqhhn').textContent = f ? (xs.length?`${xs.length} sur ${state.household.length}`:'') : n ? `${n} déjà sur la liste` : '';
     const groups={}; xs.forEach(x=>{ const c=has(CATS,x.category)?x.category:'autre'; (groups[c]=groups[c]||[]).push(x); });
@@ -1564,47 +1651,27 @@ function openAddSheet(prefill, o={}){
     hh.querySelectorAll('[data-hh]').forEach(b=>b.onclick=async()=>{
       const label=b.dataset.hh, ex=pendingFor(label);
       if(ex) await delItem(ex.id);
-      else { const h=state.household.find(x=>x.label===label), c=h?.channel||'drive', tw=pick===undefined?targetWeek(c):dest();
+      else { const h=state.household.find(x=>x.label===label), c=h?.channel||'drive', tw=targetWeek(c);
         if(await addItem(label, c, h, null, true, null, tw)) addedSnack(label, c, tw, state.justAdded); }
       if(s.classList.contains('on')) refresh();
     });
-    // Le + d'un classique suit la règle Drive / magasin : on dit où il est parti, et s'il n'est pas sur cette
-    // semaine (commande drive passée), on propose de l'y remettre
-    const addedSnack=(label, c, tw, id)=>{
-      const lw=liveWeek(), msg=`« ${label} » ajouté ${c==='drive'?'au Drive':'chez '+chName(c)}, sur ${targetLabel(tw).replace(/\.$/,'')}.`;
-      if(!lw || tw===lw || !id) return snack(msg, null, null, 4000);
-      snack(msg, 'Plutôt cette semaine', async()=>{
-        const {error}=await sb.from('shopping_items').update({week_id:lw.id}).eq('id',id);
-        if(error) return toast('Erreur : '+error.message);
-        await loadWeekData(); if(s.classList.contains('on')) refresh();
-        snack(c==='drive'&&driveOrdered(lw) ? 'Mis sur cette semaine : la commande drive est passée, à acheter à part.' : 'Mis sur la liste de cette semaine.', null, null, 4000);
-      }, 8000);
-    };
   };
-  s.querySelectorAll('[data-ach]').forEach(b=>b.onclick=()=>{ ch=b.dataset.ach; s.querySelectorAll('[data-ach]').forEach(x=>{ x.setAttribute('aria-checked', x===b); x.classList.toggle('on', x===b); }); refresh(); });
-  const add=async()=>{
-    const label=inp.value.trim(); if(!label) return;
-    const qty=qq.value.trim()||null, tw=dest(), keepIt=keep.checked && !s.querySelector('#mqkeepl').hidden;
-    let h=classic(label)||null;
-    inp.value=''; qq.value=''; keep.checked=false; refresh();
-    if(keepIt){
-      const {error}=await sb.from('household_items').upsert({label:cap(label), category:guessCat(label), channel:ch, placard:null, active:true},{onConflict:'label'});
-      if(error) toast('Erreur : '+error.message); else { await loadStatic(); h=classic(label)||null; }
-    }
-    if(!await addItem(label, ch, h, qty, true, null, tw)) return;
-    if(!s.classList.contains('on')) return;
-    s.querySelector('#mqdone').innerHTML=`« ${esc(label)} » ajouté sur ${esc(targetLabel(tw).replace(/\.$/,''))}${keepIt&&h?', et gardé dans les classiques':''}. Autre chose ?`;
-    refresh(); inp.focus({preventScroll:true});
+  // Le + d'un classique suit la règle Drive / magasin : on dit où il est parti, et s'il n'est pas sur cette
+  // semaine (commande drive passée), on propose de l'y remettre
+  const addedSnack=(label, c, tw, id)=>{
+    const lw=liveWeek(), msg=`« ${label} » ajouté ${c==='drive'?'au Drive':'chez '+chName(c)}, sur ${targetLabel(tw).replace(/\.$/,'')}.`;
+    if(!lw || tw===lw || !id) return snack(msg, null, null, 4000);
+    snack(msg, 'Plutôt cette semaine', async()=>{
+      const {error}=await sb.from('shopping_items').update({week_id:lw.id}).eq('id',id);
+      if(error) return toast('Erreur : '+error.message);
+      await loadWeekData(); if(s.classList.contains('on')) refresh();
+      snack(c==='drive'&&driveOrdered(lw) ? 'Mis sur cette semaine : la commande drive est passée, à acheter à part.' : 'Mis sur la liste de cette semaine.', null, null, 4000);
+    }, 8000);
   };
-  inp.oninput=refresh; go.onclick=add;
-  inp.onkeydown=e=>{ if(e.key==='Enter') add(); };
-  qq.onkeydown=e=>{ if(e.key==='Enter') add(); };
-  if(typeof prefill==='string') inp.value=prefill;
-  // Focus tout de suite (dans le tap) : sur iPhone c'est ce qui ouvre le clavier ; preventScroll évite que Safari
-  // fasse défiler la page vers la feuille encore en train de monter
-  refresh(); inp.focus({preventScroll:true});
+  inp.oninput=refresh;
+  refresh();
 }
-// Un classique (household_items sans placard) : nom, rayon, magasin, quantité habituelle ; retour à la feuille d'ajout
+// Un classique (household_items sans placard) : nom, rayon, magasin, quantité habituelle ; retour à la feuille des classiques
 function openClassicSheet(id){
   const x=state.household.find(h=>h.id===id); if(!x) return;
   let ch=x.channel||'drive';
@@ -1620,15 +1687,15 @@ function openClassicSheet(id){
       <button id="csdel" class="btn" style="background:none;color:var(--danger)">${ic('trash','s')} Retirer des classiques</button></div>`);
   const s=$('#sheet');
   s.querySelectorAll('[data-cch]').forEach(b=>b.onclick=()=>{ ch=b.dataset.cch; s.querySelectorAll('[data-cch]').forEach(y=>y.setAttribute('aria-checked', y===b)); });
-  s.querySelector('#csback').onclick=()=>openAddSheet();
-  s.querySelector('#csdel').onclick=async()=>{ await removeClassic(x.id); openAddSheet(); };
+  s.querySelector('#csback').onclick=()=>openClassicsSheet();
+  s.querySelector('#csdel').onclick=async()=>{ await removeClassic(x.id); openClassicsSheet(); };
   s.querySelector('#csok').onclick=async()=>{
     const label=cap(s.querySelector('#csl').value.trim()); if(!label) return;
     const other=[...state.household, ...state.placard].find(h=>h.id!==x.id && fold(h.label)===fold(label));
     if(other){ s.querySelector('#csdup').innerHTML=`<div class="dupw">${ic('alert','s')}<span><b>${esc(other.label)}</b> existe déjà ${other.placard?'dans le placard':'dans les classiques'}.</span></div>`; return; }
     const {error}=await sb.from('household_items').update({label, default_qty:s.querySelector('#csq').value.trim()||null, category:s.querySelector('#csc').value, channel:ch}).eq('id',x.id);
     if(error){ toast('Erreur : '+error.message); return; }
-    await loadStatic(); toast('Classique modifié'); openAddSheet();
+    await loadStatic(); toast('Classique modifié'); openClassicsSheet();
   };
 }
 // Retirer un classique : on le désactive (active=false), annulable ; il ne touche pas aux listes en cours
@@ -1640,7 +1707,7 @@ async function removeClassic(id){
   snack(`« ${x.label} » retiré des classiques`, 'Annuler', async()=>{
     const {error}=await sb.from('household_items').update({active:true}).eq('id',id);
     if(error){ toast('Erreur : '+error.message); return; }
-    await loadStatic(); if($('#sheet').classList.contains('on') && $('#mqhh')) openAddSheet();
+    await loadStatic(); if($('#sheet').classList.contains('on') && $('#hhq')) openClassicsSheet();
   });
 }
 // Article ↔ repas (shopping_items.for_meals) : seulement les repas de la semaine affichée
