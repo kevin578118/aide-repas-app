@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-HXMY3iycWBMX1I9EzBcgJTaw9LcqijmnNe01CxElSes='; connect-src https://ekdimvhbpdbkjpqzdcfb.supabase.co wss://ekdimvhbpdbkjpqzdcfb.supabase.co; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-wSZd1+Bjo8xR/02TzEImW+GBxks8pW6n1M8/uSopWCk='; connect-src https://ekdimvhbpdbkjpqzdcfb.supabase.co wss://ekdimvhbpdbkjpqzdcfb.supabase.co; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Aide repas</title>
@@ -693,7 +693,7 @@ const { createClient } = window.supabase;
 
 const SUPABASE_URL = 'https://ekdimvhbpdbkjpqzdcfb.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccBFY8KiARZj1qJRSjSmfA_fumLGvwL';
-const APP_VERSION = '2026.11.29-1011';
+const APP_VERSION = '2026.11.29-1323';
 const VAPID_PUBLIC_KEY = 'BLvdbPjf4fGtqpdm8KanDQlr6FZQI-SoPWd85plIgwLyx6-_gJ5054rSws08OqEMtGpV3FIyucQfWbgz1x0kv5M';
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -839,6 +839,7 @@ function setTab(t, fresh){
   const top=fresh || t===state.tab; if(top) restoreY=0; else leaveView();
   if(t!=='reglages') state.prevTab=t; if(t==='courses' && state.tab!=='courses') state.cTab=fresh ? null : lastCTab();
   state.tab=t; state.findOpen=false; state.q=''; localStorage_set('tab',t); localStorage_set('tab_at',String(Date.now())); render(); top ? toTop() : enterView();
+  if(t==='reglages') loadVoix().catch(()=>{});
 }
 
 const $ = (s)=>document.querySelector(s);
@@ -1782,12 +1783,38 @@ function renderReglages(){
       install:`<p class="small">Sur iPhone, ajoute d'abord l'app à l'écran d'accueil (bouton Partager, puis « Sur l'écran d'accueil »), ouvre-la depuis l'icône et reviens ici.</p>`,
       unsupported:`<p class="small">Ce navigateur ne gère pas les notifications.</p>`,
     }[state.push]||''}
+    ${renderVoix()}
     <h2 class="cat" style="margin-top:28px">Compte</h2>
     <p class="small">Tu es connecté${FOYER.personnes.find(x=>x.prenom===moi())?.genre==='f'?'e':''} en tant que ${esc(moi())} (${esc(state.session.user.email)}).</p>
     <button id="pwdopen" class="outline btn" style="width:100%;margin-bottom:10px">Changer mon mot de passe</button>
     <button id="logout" class="outline btn" style="width:100%">Se déconnecter</button>
     <p class="small center" style="margin-top:28px">${FOYER.nom?`Chez ${esc(FOYER.nom)} · `:''}version ${APP_VERSION}<br>Le thème sombre suit le réglage du téléphone.</p>
   </main>`;
+}
+
+// ---------- Siri (migration 0024) ----------
+// Les raccourcis « Il manque » du foyer : un jeton par téléphone, créé par Claude (jamais depuis l'app, une session
+// volée ne doit pas pouvoir s'installer un accès durable). Ici on les voit et on peut en révoquer un.
+function cleanVoix(v){ return isObj(v) && typeof v.id==='string' ? {id:v.id, email:txt(v.email,200), label:txt(v.label,60)||'Raccourci', last_used_at:Number.isFinite(Date.parse(txt(v.last_used_at,40))) ? v.last_used_at : null} : null; }
+async function loadVoix(){
+  const {data,error}=await sb.from('voice_tokens').select('id,email,label,last_used_at').is('revoked_at',null).order('created_at');
+  state.voix = error ? null : (data||[]).map(cleanVoix).filter(Boolean);
+  if(state.tab==='reglages') render();
+}
+function renderVoix(){
+  if(state.voix==null) return '';
+  const nom=e=>{ const m=state.members.find(x=>x.email===e); return m ? (m.display_name||e.split('@')[0]) : ''; };
+  return `<h2 class="cat" style="margin-top:28px">Siri</h2>
+    <p class="small" style="margin:4px 0 0">« Dis Siri, il manque », puis l'article : il va sur la liste, au même endroit qu'avec le bouton +. ${state.voix.length?'':'Pour l\'installer sur un téléphone, demande le raccourci à Claude.'}</p>
+    ${state.voix.map(v=>`<div class="irow"><div class="item"><span class="lab">${esc(v.label)}<span class="by">${esc(nom(v.email))}${nom(v.email)?' · ':''}${v.last_used_at?'utilisé '+esc(agoLabel(v.last_used_at)):'pas encore utilisé'}</span></span></div><button class="link" data-voixoff="${esc(v.id)}">Révoquer</button></div>`).join('')}
+    ${state.voix.length?'<p class="small" style="margin:6px 0 0">Téléphone perdu ou changé : révoque son raccourci, Claude en fera un nouveau.</p>':''}`;
+}
+async function voixOff(id){
+  const v=(state.voix||[]).find(x=>x.id===id); if(!v) return;
+  if(!confirm(`Révoquer « ${v.label} » ? Ce raccourci Siri ne pourra plus rien ajouter ; il faudra en demander un nouveau à Claude.`)) return;
+  const {error}=await sb.from('voice_tokens').update({revoked_at:new Date().toISOString()}).eq('id',id);
+  if(error) toast('Erreur : '+error.message); else toast('Raccourci révoqué');
+  await loadVoix();
 }
 
 // ---------- Inventaire du placard ----------
@@ -2887,6 +2914,7 @@ function bindMain(){
     const fc=$('#findclr'); if(fc) fc.onclick=()=>{ state.q=''; render(); $('#find')?.focus(); };
   }
   const pw=$('#pwdopen'); if(pw) pw.onclick=openPwdSheet;
+  document.querySelectorAll('[data-voixoff]').forEach(b=>b.onclick=()=>voixOff(b.dataset.voixoff));
   const lo=$('#logout'); if(lo) lo.onclick=async()=>{ if(state.push==='on') await pushOff(true); sb.auth.signOut(); };
   const pon=$('#pushon'); if(pon) pon.onclick=pushOn;
   const poff=$('#pushoff'); if(poff) poff.onclick=()=>pushOff();
@@ -3560,6 +3588,7 @@ async function onSession(session){
   await checkMember(); if(state.member===false){ cacheClear(); render(); return; }
   await Promise.all([loadStatic(), loadWeeks(), loadProposal()]);
   await loadWeekData(); subscribe(); checkPush().then(()=>{ if(state.tab==='reglages') render(); }).catch(()=>{});
+  if(state.tab==='reglages') loadVoix().catch(()=>{});
   if(location.hash==='#preparer'){ history.replaceState(null,'',location.pathname); openWizard(state.draft); }
   else if(location.hash==='#courses'){ history.replaceState(null,'',location.pathname); setTab('courses', true); }
   else if(location.hash==='#menu'){ history.replaceState(null,'',location.pathname); if(state.proposal) openReview(); else toast('Pas de menu proposé pour l\'instant'); }
