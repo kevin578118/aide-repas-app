@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-wSZd1+Bjo8xR/02TzEImW+GBxks8pW6n1M8/uSopWCk='; connect-src https://ekdimvhbpdbkjpqzdcfb.supabase.co wss://ekdimvhbpdbkjpqzdcfb.supabase.co; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-8yp9uqVTKEATojwAio47mMd/7PCg+wANELkpWFvp6xE='; connect-src https://ekdimvhbpdbkjpqzdcfb.supabase.co wss://ekdimvhbpdbkjpqzdcfb.supabase.co; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Aide repas</title>
@@ -472,6 +472,12 @@ button.sm{min-height:40px;padding:0 12px;font-size:14px;border-radius:10px;flex:
 .vr .vm{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .vmeal{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:0 10px;border-radius:999px;border:1px solid var(--line2);font-size:13px;color:var(--muted);text-decoration:none}
 a.vmeal{border-color:transparent;background:var(--accent-soft);color:var(--accent-soft-text);font-weight:500}
+/* Ce que les repas restants de la semaine en cours prennent encore de l'ingrédient */
+.vrest{margin-top:8px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--warn) 9%,var(--bg));font-size:13px;color:var(--text)}
+.vrest b{font-weight:600}
+.vrest .vm{margin-top:6px}
+.vrest .vmeal{background:var(--bg);color:var(--text)}
+.vrest .vmeal.todo{border-style:dashed;color:var(--muted)}
 .tophb{margin:0 0 14px}
 /* Rien oublié ? : une carte par rubrique, Il en reste / Ajouter */
 .obr{margin-top:12px}
@@ -693,7 +699,7 @@ const { createClient } = window.supabase;
 
 const SUPABASE_URL = 'https://ekdimvhbpdbkjpqzdcfb.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccBFY8KiARZj1qJRSjSmfA_fumLGvwL';
-const APP_VERSION = '2026.11.29-1323';
+const APP_VERSION = '2026.12.02-2143';
 const VAPID_PUBLIC_KEY = 'BLvdbPjf4fGtqpdm8KanDQlr6FZQI-SoPWd85plIgwLyx6-_gJ5054rSws08OqEMtGpV3FIyucQfWbgz1x0kv5M';
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -1914,13 +1920,44 @@ async function freezeMenu(){
   w.context=ctx; leaveView(); state.verifOpen=true; render(); toTop();
 }
 function verifMeals(it){ return (it.for_meals||[]).map(l=>state.verifMeals.find(m=>m.id===l.meal_id)).filter(Boolean).sort(mealSort); }
+// Ce que les repas pas encore passés de la semaine en cours prennent encore de cet ingrédient (shopping_items.for_meals
+// de la semaine en cours, même libellé) : à garder de côté avant de dire « J'ai » pour le menu suivant.
+// Un article de ces repas pas encore acheté arrivera avec ses courses : montré, mais hors du total.
+const plainKey=(t)=>fold(t).replace(/s\b/g,'').replace(/\s+/g,' ').trim();
+function restBefore(it){
+  const vw=verifWeek(); if(!vw) return [];
+  const k=plainKey(it.label), meals=state.near.filter(m=>m.day<vw.week_start && !isPast(m)), out=[];
+  for(const x of state.wkItems){
+    if(x.week_id===vw.id || plainKey(x.label)!==k || !Array.isArray(x.for_meals)) continue;
+    for(const l of x.for_meals){ const m=l&&meals.find(y=>y.id===l.meal_id); if(m) out.push({m, qty:typeof l.qty==='string'||typeof l.qty==='number'?String(l.qty).slice(0,40):'', todo:stillToBuy(x)}); }
+  }
+  return out.sort((a,b)=>mealSort(a.m,b.m));
+}
+// « 300 g », « 1,5 kg », « 20 cl », « 4 tranches » → [valeur, unité de base] ; null si on ne sait pas la lire
+const QU={kg:[1000,'g'],g:[1,'g'],l:[1000,'ml'],cl:[10,'ml'],ml:[1,'ml']};
+function qtyNum(q){ const m=String(q||'').trim().toLowerCase().match(/^(\d+(?:[.,]\d+)?)\s*([a-zàâçéèêëîïôûùüœ.]*)$/); if(!m) return null;
+  const v=parseFloat(m[1].replace(',','.')), f=QU[m[2]]; return f?[v*f[0],f[1]]:[v,m[2].replace(/s$/,'')]; }
+const fmtN=(n)=>String(Math.round(n*100)/100).replace('.',',');
+function qtySum(qs){
+  const p=qs.map(qtyNum); if(p.length<2 || p.some(x=>!x) || new Set(p.map(x=>x[1])).size>1) return '';
+  const t=p.reduce((s,x)=>s+x[0],0), u=p[0][1];
+  return u==='g' ? (t>=1000?fmtN(t/1000)+' kg':fmtN(t)+' g') : u==='ml' ? (t>=1000?fmtN(t/1000)+' L':t%10===0?fmtN(t/10)+' cl':fmtN(t)+' ml') : fmtN(t)+(u?' '+u+(t>1?'s':''):'');
+}
+function restUntil(){ const vw=verifWeek(), end=vw&&addDays(vw.week_start,-1); return !end ? '' : addDays(todayIso(),6-dayIdx(todayIso()))===end ? 'd\'ici dimanche' : 'd\'ici le '+fmtDate(end); }
+function restBlock(it){
+  const rs=restBefore(it); if(!rs.length) return '';
+  const home=rs.filter(r=>!r.todo), tot=qtySum(home.map(r=>r.qty)), one=home.length===1&&home[0].qty;
+  const head=home.length ? `Encore à manger ${restUntil()}${tot?` : <b>${esc(tot)}</b>`:one?` : <b>${esc(one)}</b>`:''}` : `Encore au menu ${restUntil()}, sur la liste de cette semaine (pas encore acheté)`;
+  const cs=rs.map(r=>`<span class="vmeal${r.todo?' todo':''}">${esc(cap(whenShort(r.m))+' · '+shortTitle(r.m.title))}${r.qty?` · <b>${esc(r.qty)}</b>`:''}${r.todo&&home.length?' · pas encore acheté':''}</span>`).join('');
+  return `<div class="vrest"><span>${head}</span><div class="vm">${cs}</div></div>`;
+}
 function verifRow(it){
   const v=verifOf(it), lock=!isVerif(it) && (it.status!=='a_acheter' || !!it.drive_cart), uses=verifMeals(it);
   // Les repas qui l'utilisent, avec le lien de la recette quand il y en a un (pour vérifier une quantité)
   const ms=uses.map(m=>{ const t=esc(cap(whenShort(m))+' · '+shortTitle(m.title));
     return extLink(m.url, 'vmeal', `${t}${ic('ext','s')}`, `Recette de ${m.title}, ${whenLong(m)}`) || `<span class="vmeal">${t}</span>`; }).join('');
   return `<div class="vr ${lock?'lock':''}"><div class="vh"><span class="grow"><span class="an">${esc(it.label)}</span></span>${it.qty?`<span class="aq">${esc(it.qty)}</span>`:''}</div>
-    ${ms?`<div class="vm">${ms}</div>`:''}
+    ${ms?`<div class="vm">${ms}</div>`:''}${lock?'':restBlock(it)}
     ${lock?`<span class="am">${it.status==='achete'?'Déjà pris':'Déjà au panier'}</span>`
       :`<div class="stk" role="group" aria-label="${esc(it.label)}">${Object.keys(VERIF).map(k=>`<button data-vf="${it.id}" data-v="${k}" data-s="${k==='manque'?'fini':k}" aria-pressed="${v===k}">${esc(VERIF[k])}</button>`).join('')}</div>`}</div>`;
 }
@@ -1933,6 +1970,7 @@ function renderVerif(){
   const n=xs.length, left=verifTodo().length, buy=xs.filter(i=>!isVerif(i)).length;
   h+=`<div class="sub"><b style="color:var(--text)">${n-left}</b> sur ${n} vérifiés${buy?` · ${buy} à acheter`:''}</div><div class="prog"><i style="width:${Math.round((n-left)/n*100)}%"></i></div>`;
   h+=`<p class="noted">Faites le tour dans l'ordre : pour chaque ingrédient du menu, dites si vous l'avez. Ce qui manque va sur la liste de courses.</p>`;
+  if(xs.some(i=>isVerif(i) && restBefore(i).length)) h+=`<p class="noted">Les repas de cette semaine ne sont pas tous passés : sous certains ingrédients, ce qu'il en faut encore ${restUntil()}. Gardez-le de côté avant de dire « J'ai ».</p>`;
   const groups={}; for(const it of xs) (groups[keyOf(it.rangement,RANGEMENTS,'autre')] ||= []).push(it);
   for(const g of Object.keys(RANGEMENTS)){
     const gs=groups[g]; if(!gs) continue;
