@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-8yp9uqVTKEATojwAio47mMd/7PCg+wANELkpWFvp6xE='; connect-src https://ekdimvhbpdbkjpqzdcfb.supabase.co wss://ekdimvhbpdbkjpqzdcfb.supabase.co; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-2RlaG9U8+dGoA6v8T/PDmiM9COcryWfqY5Lx+0z+h8o='; connect-src https://ekdimvhbpdbkjpqzdcfb.supabase.co wss://ekdimvhbpdbkjpqzdcfb.supabase.co; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Aide repas</title>
@@ -250,6 +250,10 @@ main.courses .find input{background:var(--card);border-color:var(--line)}
 .tick.got .an{color:var(--muted);text-decoration:line-through}
 .aq{flex:none;font-size:14px;font-weight:500;background:var(--page);padding:4px 9px;border-radius:8px;font-variant-numeric:tabular-nums}
 .tick.got .aq{background:none;color:var(--muted)}
+/* quantité longue (« 5 (environ 650 g), à prendre samedi ») : sous le nom, pour ne pas écraser la ligne */
+.tick>.aq{max-width:40%;overflow-wrap:anywhere;text-align:right}
+.aq.aql{display:table;margin-top:5px;max-width:100%;text-align:left;font-size:13px;padding:3px 8px}
+.tick.got .aq.aql{padding:0}
 .swhint{font-size:13px;color:var(--muted);text-align:center;margin:0}
 /* Drive : panier Leclerc et état de la commande */
 .leclerc{display:flex;flex-direction:column;gap:12px;width:100%;text-align:left;background:var(--accent);color:var(--on-accent);border-radius:20px;padding:16px}
@@ -699,7 +703,7 @@ const { createClient } = window.supabase;
 
 const SUPABASE_URL = 'https://ekdimvhbpdbkjpqzdcfb.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_ccBFY8KiARZj1qJRSjSmfA_fumLGvwL';
-const APP_VERSION = '2026.12.02-2143';
+const APP_VERSION = '2026.12.05-0839';
 const VAPID_PUBLIC_KEY = 'BLvdbPjf4fGtqpdm8KanDQlr6FZQI-SoPWd85plIgwLyx6-_gJ5054rSws08OqEMtGpV3FIyucQfWbgz1x0kv5M';
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -1511,8 +1515,8 @@ function renderItem(it, o={}){
   const d=it.status==='achete' || (o.ordered && it.status==='a_acheter');
   const rp=!d && remindOf(it);
   const sub=[o.also ?? mealsLine(it), o.all?chName(chOf(it)):null, it.source==='manque'&&it.added_by?'ajouté par '+prenom(it.added_by):null, it.source==='placard'?plNote(it):null, it.verif==='bas'?'il en reste un peu':null].filter(Boolean).join(' · ');
-  const qty=o.q ?? it.qty;
-  return swipeRow(it, `<button class="tick ${d?'got':''}" data-item="${it.id}" aria-pressed="${d}"><span class="ck">${d?ic('check','xs'):''}</span><span class="al"><span class="an">${state.q?markQ(it.label):esc(it.label)}</span>${sub?`<span class="am">${esc(sub)}</span>`:''}${rp?`<span class="am rp">${ic('bell','xs')} ${esc(remindTxt(rp,true))}</span>`:''}</span>${o.pill?`<span class="when">${esc(o.pill)}</span>`:''}${qty?`<span class="aq">${esc(qty)}</span>`:''}</button>`);
+  const qty=o.q ?? it.qty, longQ=String(qty||'').length>14;
+  return swipeRow(it, `<button class="tick ${d?'got':''}" data-item="${it.id}" aria-pressed="${d}"><span class="ck">${d?ic('check','xs'):''}</span><span class="al"><span class="an">${state.q?markQ(it.label):esc(it.label)}</span>${longQ?`<span class="aq aql">${esc(qty)}</span>`:''}${sub?`<span class="am">${esc(sub)}</span>`:''}${rp?`<span class="am rp">${ic('bell','xs')} ${esc(remindTxt(rp,true))}</span>`:''}</span>${o.pill?`<span class="when">${esc(o.pill)}</span>`:''}${qty&&!longQ?`<span class="aq">${esc(qty)}</span>`:''}</button>`);
 }
 // Glisser un article vers la gauche : Modifier / Supprimer. Toucher ailleurs referme.
 function bindSwipes(root=document){
